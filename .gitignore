@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+cache/audio/*.mp3
+cache/metadata_cache.json
+.venv/
+venv/
+.claude/

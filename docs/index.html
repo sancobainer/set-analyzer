@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DJ Set Analyzer</title>
+<meta name="description" content="A YouTube DJ set analyzer that extracts tracklists and generates a musical narrative of the set." />
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2e38;
+    --text: #e6e8ec;
+    --muted: #9aa1ac;
+    --accent: #7c5cff;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --border: #dde1e7;
+      --text: #1a1c22;
+      --muted: #5b6270;
+      --accent: #6a3ef0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 700px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
+  h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+  p.sub { color: var(--muted); }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  a { color: var(--accent); }
+  footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.8rem; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DJ Set Analyzer</h1>
+  <p class="sub">Paste a YouTube DJ set URL to extract its tracklist, enrich it with musical metadata (BPM, key, energy, danceability), and generate a narrative of its musical arc.</p>
+
+  <section>
+    <p>This is a personal project. The full interactive app runs locally (FastAPI backend + browser frontend); this page exists as its public landing page.</p>
+  </section>
+
+  <footer>
+    BPM &amp; key data from <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM.com</a>
+  </footer>
+</div>
+</body>
+</html>

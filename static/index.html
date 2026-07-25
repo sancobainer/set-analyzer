@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DJ Set Analyzer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2e38;
+    --text: #e6e8ec;
+    --muted: #9aa1ac;
+    --accent: #7c5cff;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --border: #dde1e7;
+      --text: #1a1c22;
+      --muted: #5b6270;
+      --accent: #6a3ef0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+  p.sub { color: var(--muted); margin-top: 0; margin-bottom: 2rem; }
+  form { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
+  input[type="text"] {
+    flex: 1;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  button {
+    padding: 0.7rem 1.3rem;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #status { color: var(--muted); margin-bottom: 1.5rem; min-height: 1.2em; }
+  .error { color: #ff6b6b; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  section h2 { font-size: 1.05rem; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .story { white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem; }
+  .overflow { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DJ Set Analyzer</h1>
+  <p class="sub">Paste a YouTube DJ set URL to extract its tracklist, enrich it with musical metadata, and generate a narrative of its musical arc.</p>
+
+  <form id="analyze-form">
+    <input type="text" id="url" placeholder="https://www.youtube.com/watch?v=..." required />
+    <button type="submit" id="submit-btn">Analyze</button>
+  </form>
+
+  <div id="status"></div>
+  <div id="results"></div>
+
+  <footer style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.8rem;">
+    BPM &amp; key data from <a href="https://getsongbpm.com" target="_blank" rel="noopener" style="color: var(--muted);">GetSongBPM.com</a>
+  </footer>
+</div>
+
+<script>
+const form = document.getElementById("analyze-form");
+const statusEl = document.getElementById("status");
+const resultsEl = document.getElementById("results");
+const submitBtn = document.getElementById("submit-btn");
+
+function fmtTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function fmtNum(n) {
+  return (n === null || n === undefined) ? "—" : n;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = document.getElementById("url").value.trim();
+  if (!url) return;
+
+  submitBtn.disabled = true;
+  resultsEl.innerHTML = "";
+  statusEl.textContent = "Fetching video, extracting tracklist, enriching metadata, generating story... this can take a couple minutes.";
+  statusEl.className = "";
+
+  try {
+    const resp = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    const data = await resp.json();
+
+    if (!resp.ok) {
+      throw new Error(data.detail || "Unknown error");
+    }
+
+    statusEl.textContent = "";
+    render(data);
+  } catch (err) {
+    statusEl.textContent = "Error: " + err.message;
+    statusEl.className = "error";
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+function render(data) {
+  const rows = data.tracks.map(t => {
+    const m = t.metadata || {};
+    return `<tr>
+      <td>${fmtTime(t.start_seconds)}</td>
+      <td>${t.artist}</td>
+      <td>${t.title}</td>
+      <td>${fmtNum(m.bpm)}</td>
+      <td>${fmtNum(m.key)}</td>
+      <td>${fmtNum(m.camelot)}</td>
+      <td>${fmtNum(m.energy)}</td>
+      <td>${fmtNum(m.danceability)}</td>
+    </tr>`;
+  }).join("");
+
+  resultsEl.innerHTML = `
+    <section>
+      <h2>${data.video.title}</h2>
+      <p style="color: var(--muted); margin: 0;">${data.tracks.length} tracks identified</p>
+    </section>
+    <section>
+      <h2>Timeline</h2>
+      <div class="overflow">
+        <table>
+          <thead><tr>
+            <th>Start</th><th>Artist</th><th>Title</th><th>BPM</th><th>Key</th><th>Camelot</th><th>Energy</th><th>Dance.</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </section>
+    <section>
+      <h2>Musical Story</h2>
+      <div class="story">${data.story}</div>
+    </section>
+  `;
+}
+</script>
+</body>
+</html>

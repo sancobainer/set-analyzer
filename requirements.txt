@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+yt-dlp
+python-dotenv
+anthropic
+httpx
+librosa
+soundfile
+numpy
